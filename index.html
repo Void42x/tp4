@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TP4 Password Copy</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/4.1.1/tesseract.min.js"></script>
+<style>
+  :root{
+    --blue1:#0b1830;
+    --blue2:#13294d;
+    --blue3:#1d5fa8;
+    --blue4:#2f7fd6;
+    --white:#eef4fb;
+    --gray:#9fb3cc;
+    --red:#e0556b;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0;
+    min-height:100vh;
+    font-family:'Tahoma','Segoe UI',sans-serif;
+    background:linear-gradient(160deg, var(--blue1), var(--blue2));
+    color:var(--white);
+    overflow-x:hidden;
+  }
+
+  .container{
+    max-width:640px;
+    margin:50px auto;
+    padding:32px;
+    background:rgba(255,255,255,0.04);
+    border:1px solid rgba(255,255,255,0.08);
+    border-radius:18px;
+    box-shadow:0 10px 40px rgba(0,0,0,0.35);
+  }
+
+  h1{
+    text-align:center;
+    font-size:2.1em;
+    margin-bottom:4px;
+    color:var(--white);
+    font-weight:700;
+    letter-spacing:0.5px;
+  }
+  .subtitle{
+    text-align:center;
+    color:var(--gray);
+    margin-bottom:6px;
+    font-size:0.95em;
+  }
+  .paste-hint{
+    text-align:center;
+    color:var(--blue4);
+    font-size:0.85em;
+    margin-bottom:24px;
+  }
+
+  .upload-box{
+    border:2px dashed var(--blue3);
+    border-radius:14px;
+    padding:34px;
+    text-align:center;
+    cursor:pointer;
+    transition:0.25s;
+    background:rgba(255,255,255,0.03);
+    position:relative;
+  }
+  .upload-box.dragover{
+    border-color:var(--blue4);
+    background:rgba(47,127,214,0.12);
+  }
+  .upload-box:hover{
+    border-color:var(--blue4);
+    background:rgba(47,127,214,0.08);
+  }
+  .upload-box input{
+    position:absolute;
+    inset:0;
+    opacity:0;
+    cursor:pointer;
+  }
+  .upload-icon{
+    font-size:2.4em;
+    margin-bottom:10px;
+    color:var(--blue4);
+  }
+
+  .controls-row{
+    display:flex;
+    gap:10px;
+    margin-top:14px;
+  }
+  .controls-row button{
+    flex:1;
+    padding:11px;
+    border-radius:10px;
+    border:none;
+    background:var(--blue3);
+    color:var(--white);
+    font-size:0.9em;
+    font-weight:600;
+    cursor:pointer;
+    transition:0.2s;
+  }
+  .controls-row button:hover{
+    background:var(--blue4);
+  }
+
+  #preview{
+    max-width:100%;
+    margin-top:15px;
+    border-radius:10px;
+    display:none;
+    border:1px solid rgba(255,255,255,0.1);
+  }
+
+  .progress-wrap{
+    margin-top:14px;
+    height:7px;
+    width:100%;
+    background:rgba(255,255,255,0.08);
+    border-radius:10px;
+    overflow:hidden;
+    display:none;
+  }
+  .progress-bar{
+    height:100%;
+    width:0%;
+    background:var(--blue4);
+    transition:width 0.2s ease;
+  }
+
+  .status{
+    text-align:center;
+    margin-top:12px;
+    color:var(--gray);
+    min-height:20px;
+    font-size:0.9em;
+  }
+  .status.success{color:#5fd68a;}
+  .status.error{color:var(--red);}
+
+  .result-box{
+    margin-top:20px;
+    background:rgba(0,0,0,0.18);
+    border:1px solid rgba(255,255,255,0.08);
+    border-radius:14px;
+    padding:16px;
+  }
+  .result-box label{
+    display:block;
+    margin-bottom:8px;
+    color:var(--blue4);
+    font-weight:700;
+  }
+  textarea{
+    width:100%;
+    min-height:90px;
+    background:rgba(0,0,0,0.25);
+    color:var(--white);
+    border:1px solid rgba(255,255,255,0.1);
+    border-radius:10px;
+    padding:12px;
+    font-size:1.3em;
+    font-weight:600;
+    letter-spacing:1px;
+    resize:vertical;
+    direction:ltr;
+    text-align:left;
+  }
+  textarea:focus{
+    outline:none;
+    border-color:var(--blue4);
+  }
+
+  .btn-row{
+    display:flex;
+    gap:10px;
+    margin-top:12px;
+  }
+  .copy-btn{
+    flex:1;
+    padding:13px;
+    border:none;
+    border-radius:10px;
+    background:var(--blue3);
+    color:#fff;
+    font-weight:700;
+    font-size:1em;
+    cursor:pointer;
+    transition:0.2s;
+  }
+  .copy-btn:hover{ background:var(--blue4); }
+  .copy-btn.secondary{
+    background:rgba(255,255,255,0.06);
+    border:1px solid rgba(255,255,255,0.15);
+  }
+
+  .words-box{
+    margin-top:14px;
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+  }
+  .word-chip{
+    background:rgba(47,127,214,0.15);
+    border:1px solid rgba(47,127,214,0.4);
+    color:var(--white);
+    padding:6px 14px;
+    border-radius:20px;
+    font-size:0.95em;
+    font-weight:600;
+    cursor:pointer;
+    transition:0.2s;
+    direction:ltr;
+  }
+  .word-chip:hover{
+    background:var(--blue4);
+  }
+
+  .footer-credit{
+    position:fixed;
+    bottom:0;
+    left:0;
+    width:100%;
+    text-align:center;
+    background:rgba(0,0,0,0.3);
+    border-top:1px solid rgba(255,255,255,0.08);
+    padding:10px 0;
+    color:var(--blue4);
+    font-weight:700;
+    letter-spacing:1px;
+    overflow:hidden;
+  }
+  .footer-credit span{
+    display:inline-block;
+    white-space:nowrap;
+    padding-right:100%;
+    animation:marquee 9s linear infinite;
+  }
+  @keyframes marquee{
+    0%{transform:translateX(0);}
+    100%{transform:translateX(-100%);}
+  }
+
+  body{padding-bottom:50px;}
+
+  ::-webkit-scrollbar{width:6px;}
+  ::-webkit-scrollbar-thumb{background:var(--blue3); border-radius:10px;}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>TP4 Password Copy</h1>
+  <p class="subtitle">By Void</p>
+  <p class="paste-hint">Discord.gg/tp4</p>
+
+  <div class="upload-box" id="uploadBox">
+    <div class="upload-icon"></div>
+    <div>حط صوره الباس هنا</div>
+    <input type="file" id="imageInput" accept="image/*">
+  </div>
+
+  <div class="controls-row">
+    <button id="retryBtn"> إعادة المحاوله</button>
+  </div>
+
+  <img id="preview" alt="معاينة الصورة">
+
+  <div class="progress-wrap" id="progressWrap">
+    <div class="progress-bar" id="progressBar"></div>
+  </div>
+
+  <div class="status" id="status"></div>
+
+  <div class="result-box">
+    <label>الأرقام المستخرجة:</label>
+    <textarea id="resultText" placeholder="ستظهر الأرقام هنا..."></textarea>
+
+    <div class="btn-row">
+      <button class="copy-btn" id="copyBtn">نسخ الباسوورد</button>
+      <button class="copy-btn secondary" id="clearBtn"> حذف</button>
+    </div>
+
+    <div class="words-box" id="wordsBox"></div>
+  </div>
+</div>
+
+<div class="footer-credit">
+  <span>by void &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; by void &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; by void &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; by void &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; by void</span>
+</div>
+
+<script>
+const uploadBox = document.getElementById('uploadBox');
+const imageInput = document.getElementById('imageInput');
+const preview = document.getElementById('preview');
+const status = document.getElementById('status');
+const resultText = document.getElementById('resultText');
+const copyBtn = document.getElementById('copyBtn');
+const clearBtn = document.getElementById('clearBtn');
+const retryBtn = document.getElementById('retryBtn');
+const progressWrap = document.getElementById('progressWrap');
+const progressBar = document.getElementById('progressBar');
+const wordsBox = document.getElementById('wordsBox');
+
+let currentImageData = null;
+let attempt = 0;
+
+function setStatus(msg, type=''){
+  status.textContent = msg;
+  status.className = 'status ' + type;
+}
+
+imageInput.addEventListener('change', (e)=>{
+  const file = e.target.files[0];
+  if(file) handleFile(file);
+});
+
+['dragenter','dragover'].forEach(evt=>{
+  uploadBox.addEventListener(evt, (e)=>{
+    e.preventDefault();
+    uploadBox.classList.add('dragover');
+  });
+});
+['dragleave','drop'].forEach(evt=>{
+  uploadBox.addEventListener(evt, (e)=>{
+    e.preventDefault();
+    uploadBox.classList.remove('dragover');
+  });
+});
+uploadBox.addEventListener('drop', (e)=>{
+  const file = e.dataTransfer.files[0];
+  if(file) handleFile(file);
+});
+
+document.addEventListener('paste', (e)=>{
+  const items = e.clipboardData.items;
+  for(let item of items){
+    if(item.type.indexOf('image') !== -1){
+      const file = item.getAsFile();
+      handleFile(file);
+      setStatus("تم لصق الصورة...");
+      break;
+    }
+  }
+});
+
+function handleFile(file){
+  attempt = 0;
+  const reader = new FileReader();
+  reader.onload = (ev)=>{
+    currentImageData = ev.target.result;
+    preview.src = currentImageData;
+    preview.style.display = 'block';
+    startOCR();
+  };
+  reader.readAsDataURL(file);
+}
+
+retryBtn.addEventListener('click', ()=>{
+  if(!currentImageData){
+    setStatus("ارفع صورة أولاً", "error");
+    return;
+  }
+  startOCR(true);
+});
+
+/* معالجة الصورة: تكبير + تحويل لرمادي + زيادة تباين قوي خاص بالأرقام */
+function preprocess(dataUrl, scale, contrast){
+  return new Promise((resolve)=>{
+    const img = new Image();
+    img.onload = ()=>{
+      const c = document.createElement('canvas');
+      c.width = img.width * scale;
+      c.height = img.height * scale;
+      const cctx = c.getContext('2d');
+      cctx.imageSmoothingEnabled = true;
+      cctx.drawImage(img, 0, 0, c.width, c.height);
+
+      const imageData = cctx.getImageData(0,0,c.width,c.height);
+      const data = imageData.data;
+      const intercept = 128*(1-contrast);
+
+      for(let i=0;i<data.length;i+=4){
+        let gray = data[i]*0.299 + data[i+1]*0.587 + data[i+2]*0.114;
+        gray = gray*contrast + intercept;
+        gray = Math.max(0, Math.min(255, gray));
+        data[i] = data[i+1] = data[i+2] = gray;
+      }
+      cctx.putImageData(imageData, 0, 0);
+      resolve(c.toDataURL());
+    };
+    img.src = dataUrl;
+  });
+}
+
+async function startOCR(forceHigh){
+  attempt++;
+  const scale = forceHigh ? 3.5 : 2.5;
+  const contrast = forceHigh ? 1.7 : 1.35;
+
+  setStatus("جاري تحميل الصورة...");
+  resultText.value = "";
+  wordsBox.innerHTML = "";
+  progressWrap.style.display = 'block';
+  progressBar.style.width = '0%';
+
+  let processed;
+  try{
+    processed = await preprocess(currentImageData, scale, contrast);
+  }catch(e){
+    processed = currentImageData;
+  }
+  preview.src = processed;
+  runOCR(processed);
+}
+
+function runOCR(imageData){
+  setStatus("جاري القراءه...");
+
+  Tesseract.recognize(imageData, 'eng', {
+    tessedit_char_whitelist: '0123456789',
+    tessedit_pageseg_mode: 6,
+    logger: m => {
+      if(m.status === 'recognizing text'){
+        const pct = Math.round(m.progress*100);
+        progressBar.style.width = pct + '%';
+        setStatus("جاري القراءه " + pct + "%");
+      }
+    }
+  }).then(({ data }) => {
+    let digitsOnly = (data.text.match(/[0-9]+/g) || []).join(' ');
+    progressBar.style.width = '100%';
+
+    if(digitsOnly.trim()){
+      resultText.value = digitsOnly.trim();
+      setStatus("تم نسخ الباسوورد", "success");
+
+      wordsBox.innerHTML = "";
+      const numbers = digitsOnly.trim().split(/\s+/);
+      numbers.forEach(num=>{
+        const chip = document.createElement('span');
+        chip.className = 'word-chip';
+        chip.textContent = num;
+        chip.title = "اضغط للنسخ";
+        chip.addEventListener('click', ()=>{
+          navigator.clipboard.writeText(num);
+          setStatus("تم نسخ: " + num, "success");
+        });
+        wordsBox.appendChild(chip);
+      });
+    } else if(attempt < 2){
+      /* إعادة محاولة تلقائية بدقة أعلى لو لم يجد أرقام */
+      setStatus("لم يتم العثور على أرقام، إعادة المحاولة بدقة أعلى...");
+      startOCR(true);
+      return;
+    } else {
+      setStatus(" جرب حط صورة اوضح أو اضغط إعادة المحاولة", "error");
+    }
+
+    setTimeout(()=>{ progressWrap.style.display='none'; }, 1000);
+  }).catch(err=>{
+    setStatus("حاول مره ثانيه", "error");
+    progressWrap.style.display='none';
+    console.error(err);
+  });
+}
+
+copyBtn.addEventListener('click', ()=>{
+  if(!resultText.value){
+    setStatus("لايوجد رقم", "error");
+    return;
+  }
+  navigator.clipboard.writeText(resultText.value).then(()=>{
+    setStatus("تم النسخ", "success");
+  });
+});
+
+clearBtn.addEventListener('click', ()=>{
+  resultText.value = "";
+  wordsBox.innerHTML = "";
+  preview.style.display = 'none';
+  currentImageData = null;
+  attempt = 0;
+  setStatus("تم الحذف");
+});
+</script>
+
+</body>
+</html>
